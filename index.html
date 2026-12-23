@@ -811,25 +811,39 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
     var hits = [];
     var total = 0;
     patterns.forEach(function (p) {
-      var count = 0, nos = [], sample = '';
+      var count = 0, nos = [], samples = [];
       threads.forEach(function (t) {
         p.re.lastIndex = 0;
         var m = t.text.match(p.re);
         if (m && m.length) {
           count += m.length;
           if (nos.indexOf(t.no) < 0) nos.push(t.no);
-          if (!sample) sample = String(m[0]).replace(/\s+/g, ' ').trim().slice(0, 20);
+          m.forEach(function (raw) {
+            var s = String(raw).replace(/\s+/g, ' ').trim().slice(0, 20);
+            if (s && samples.indexOf(s) < 0 && samples.length < 3) samples.push(s);
+          });
         }
       });
-      if (count) hits.push({ label: p.label, count: count, threads: nos, sample: sample });
+      if (count) hits.push({ label: p.label, count: count, threads: nos, samples: samples, sample: samples[0] || '' });
       total += count;
     });
     return { hits: hits, total: total };
   }
 
   function maskVal(v) {
-    if (v.length <= 4) return '••••';
-    return v.slice(0, 3) + '••••' + v.slice(-2);
+    var digits = v.replace(/\D/g, '');
+    if (digits.length <= 4) return '••••';
+    var total = digits.length, seen = 0, out = '';
+    for (var i = 0; i < v.length; i++) {
+      var ch = v.charAt(i);
+      if (/\d/.test(ch)) {
+        seen += 1;
+        out += (seen <= 3 || seen > total - 2) ? ch : '•';
+      } else {
+        out += ch;
+      }
+    }
+    return out;
   }
 
   function scanPii(threads) {
@@ -972,9 +986,9 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
       var allText = threads.map(function (t) { return t.text; }).join('\n');
       var sents = allText.split(/[.!?…\n]+/).map(function (s) { return s.trim(); }).filter(Boolean);
       if (sents.length >= 10) {
-        var formal = sents.filter(function (s) { return /(합니다|습니다|입니다|됩니다)$/.test(s); });
+        var formal = sents.filter(function (s) { return /(입니다|됩니다)$/.test(s); });
         var ratio = Math.round(formal.length / sents.length * 100);
-        if (ratio >= 25) c.details.push('설명체 종결(합니다/입니다) ' + ratio + '% — 1인칭 구어체로 바꾸면 더 생생해요');
+        if (ratio >= 25) c.details.push('설명체 종결(~입니다/~됩니다) ' + ratio + '% — 대화체를 섞으면 더 생생해요');
       }
       checks.push(c);
     })();
@@ -992,7 +1006,8 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
         else { c.status = 'fail'; c.earned = 0; }
         c.summary = '주의 표현 ' + bad.total + '건 · 개인정보 의심 ' + pii.length + '건 — 노출·제재 위험을 확인하세요';
         bad.hits.forEach(function (h) {
-          c.details.push('[' + h.label + '] "' + h.sample + '" ×' + h.count + ' (' + h.threads.map(function (no) { return no + '/' + n; }).join(', ') + ')');
+          var names = h.samples.map(function (s) { return '"' + s + '"'; }).join(', ');
+          c.details.push('[' + h.label + '] ' + names + ' (총 ' + h.count + '회 · ' + h.threads.map(function (no) { return no + '/' + n; }).join(', ') + ')');
         });
         pii.slice(0, 5).forEach(function (p) {
           c.details.push('[' + p.label + '] ' + p.thread + '/' + n + ' · ' + p.sample);
@@ -1552,7 +1567,8 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
   ];
   var CHAR_HINTS = [
     { role: '이름 / 역할 — 예) 나(며느리)', speech: '말투 — 예) 짧게 끊어 말하고 끝에 ~잖아요', secret: '숨긴 사정 — 예) 시누이에게 빌린 돈이 있다' },
-    { role: '이름 / 역할 — 예) 시어머니', speech: '말투 — 예) 한숨을 쉬며 "그래…"로 시작', secret: '숨긴 사정 — 예) 시누이 편을 들고 싶지 않다' }
+    { role: '이름 / 역할 — 예) 시어머니', speech: '말투 — 예) 한숨을 쉬며 "그래…"로 시작', secret: '숨긴 사정 — 예) 시누이 편을 들고 싶지 않다' },
+    { role: '이름 / 역할 — 예) 시누이', speech: '말투 — 예) 웃으면서 팩트만 던진다', secret: '숨긴 사정 — 예) 빌린 돈을 갚을 생각이 없다' }
   ];
 
   var synState = null;
@@ -1562,7 +1578,7 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
     data = data || {};
     var list = $('#charList');
     var idx = $$('.char-row', list).length;
-    var hint = CHAR_HINTS[idx % CHAR_HINTS.length];
+    var hint = (idx < CHAR_HINTS.length) ? CHAR_HINTS[idx] : { role: '이름 / 역할', speech: '말투', secret: '숨긴 사정' };
     var row = document.createElement('div');
     row.className = 'char-row';
     row.innerHTML =
