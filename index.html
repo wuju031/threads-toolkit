@@ -124,6 +124,10 @@ h3{font-size:13.5px;margin:0;font-weight:700}
 .ta.sm{min-height:66px;margin-bottom:0}
 .ta:focus,.inp:focus,.sel:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(94,234,212,.14)}
 .ta::placeholder,.inp::placeholder{color:#56657c}
+.ta,.pre{scrollbar-width:thin;scrollbar-color:#334865 transparent}
+.ta::-webkit-scrollbar,.pre::-webkit-scrollbar{width:10px;height:10px}
+.ta::-webkit-scrollbar-thumb,.pre::-webkit-scrollbar-thumb{background:#2c3e5a;border-radius:8px;border:2px solid #0b1018}
+.ta::-webkit-scrollbar-track,.pre::-webkit-scrollbar-track{background:transparent}
 .sel{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:34px}
 
 .field{display:block;margin-bottom:10px}
@@ -162,9 +166,9 @@ h3{font-size:13.5px;margin:0;font-weight:700}
   transition:background .25s ease;
 }
 .ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--card)}
-.ring-in{position:relative;display:flex;align-items:baseline;gap:2px}
-#scoreNum{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
-.ring-in small{font-size:10.5px;color:var(--muted);font-weight:600}
+.ring-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1}
+#scoreNum{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.ring-in small{font-size:10px;color:var(--muted);font-weight:600;line-height:1}
 .score-wrap.g-good .ring{--rc:var(--good)}
 .score-wrap.g-ok .ring{--rc:var(--accent)}
 .score-wrap.g-warn .ring{--rc:var(--warn)}
@@ -342,7 +346,7 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
         <h2>초안 붙여넣기</h2>
         <button type="button" class="btn ghost small" id="btnSample">예시 불러오기</button>
       </div>
-      <p class="hint">타래 사이는 <b>빈 줄</b>, 구분선 <code>---</code>, 또는 <code>1/6</code> 번호로 나눕니다. 한 타래 안의 줄바꿈은 그대로 둡니다. 입력한 초안은 저장·전송되지 않아요.</p>
+      <p class="hint">타래 사이는 <b>빈 줄</b>, 구분선 <code>---</code>, 또는 <code>1/6</code> 번호로 자동 분리됩니다. 입력한 초안은 저장·전송되지 않아요.</p>
       <textarea id="draftInput" class="ta" rows="12" spellcheck="false" autocomplete="off" placeholder="1/6&#10;첫 3줄 안에 숫자·금액·물증으로 시작하면 좋아요.&#10;&#10;2/6&#10;...(빈 줄로 타래 구분)"></textarea>
       <div class="row gap8 wrap between">
         <span class="tiny" id="splitInfo">아직 입력이 없어요</span>
@@ -1278,7 +1282,7 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
     draftInput.value = SAMPLE_DRAFT;
     refreshCheck();
     toast('예시 초안을 불러왔어요');
-    try { draftInput.focus(); } catch (e) {}
+    try { draftInput.scrollTop = 0; draftInput.setSelectionRange(0, 0); draftInput.focus(); } catch (e) {}
   });
 
   $('#btnClearDraft').addEventListener('click', function () {
@@ -1463,7 +1467,7 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
     L.push('');
     L.push('[장르] ' + gk + ' — ' + g.setting);
     L.push('[결말 맛] ' + ek);
-    L.push('[핵심 갈등·숫자] ' + (conflict || '[핵심 갈등·숫자]'));
+    L.push('[핵심 갈등·숫자] ' + (conflict || '(미입력 — 이 자리에 핵심 갈등과 숫자를 적는다)'));
     L.push('[기본 등장인물] ' + g.cast);
     L.push('[핵심 소재] ' + g.evidence.join(' / '));
     L.push('');
