@@ -484,6 +484,7 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
       <div class="row gap8 wrap">
         <button type="button" class="btn" id="btnSynSave">로컬에 저장</button>
         <button type="button" class="btn ghost" id="btnSynJson">JSON 내려받기</button>
+        <button type="button" class="btn ghost" id="btnSynTxt">텍스트 내려받기</button>
         <button type="button" class="btn ghost" id="btnSynImport">JSON 불러오기</button>
         <button type="button" class="btn ghost danger" id="btnSynReset">입력 초기화</button>
         <input type="file" id="synFile" accept="application/json,.json" hidden>
@@ -1941,6 +1942,30 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
     }
   }
 
+  function downloadSynTxt() {
+    var d = readSynForm();
+    var now = new Date();
+    var name = 'synopsis-' + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + '-' + pad2(now.getHours()) + pad2(now.getMinutes()) + '.txt';
+    var txt = buildLockText(d) + '\n\n' + buildSynPrompt(d) + '\n';
+    try {
+      var blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      }, 900);
+      toast('텍스트 파일을 내려받았어요');
+    } catch (e) {
+      toast('텍스트 파일을 만들지 못했어요', 'bad');
+    }
+  }
+
   function initSyn() {
     // static field listeners
     ['#synTitle', '#synEvidence', '#synTwist', '#synTone'].forEach(function (sel) {
@@ -1976,6 +2001,7 @@ noscript{display:block;padding:14px;margin:14px 0;border:1px solid var(--warn);b
     });
     $('#btnSynSave').addEventListener('click', saveSyn);
     $('#btnSynJson').addEventListener('click', downloadSynJson);
+    $('#btnSynTxt').addEventListener('click', downloadSynTxt);
     $('#btnSynImport').addEventListener('click', function () { $('#synFile').click(); });
     $('#synFile').addEventListener('change', function (e) {
       var f = e.target.files && e.target.files[0];
