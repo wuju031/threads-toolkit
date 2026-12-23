@@ -2913,7 +2913,7 @@ details.card > summary{font-size:13.5px;padding:2px 0}
       if (to) clearTimeout(to);
       if (err && err.user) throw err;
       if (err && err.name === 'AbortError') throw { user: '시간이 너무 오래 걸려 요청을 멈췄어요. 다시 시도해 주세요.' };
-      throw { user: '네트워크에 연결하지 못했어요. 인터넷 연결과 키를 확인한 뒤 다시 시도해 주세요.' };
+      throw { user: 'AI에 연결하지 못했어요 — 인터넷 연결과 키가 정확한지(오타·만료) 확인한 뒤 다시 시도해 주세요. (키가 틀렸는데도 서버 응답을 브라우저가 막을 때 이 안내가 나옵니다)' };
     });
   }
 
